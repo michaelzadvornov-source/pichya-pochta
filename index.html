@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Птичья почта</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#83cef3}
+canvas{width:100vw;height:100vh;display:block;touch-action:manipulation}
+#hud{position:absolute;top:15px;width:100%;text-align:center;font-size:22px;font-weight:bold}
+#panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0005}
+.box{background:white;padding:25px;border-radius:20px;text-align:center;max-width:330px}
+button{background:#ff983d;color:white;border:0;border-radius:12px;padding:14px 25px;font-size:19px;font-weight:bold}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">🐦 Птичья почта · 0 м</div>
+<div id="panel">
+<div class="box">
+<h1>🐦 Птичья почта</h1>
+<p>Доставь письмо на балкон! Нажимай на экран, чтобы лететь выше. Избегай труб.</p>
+<button id="start">Начать полёт</button>
+</div>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const hud=document.getElementById('hud');
+const panel=document.getElementById('panel');
+let w,h,bird,obstacles,dist,alive,raf,last;
+
+function resize(){
+w=innerWidth;h=innerHeight;
+c.width=w*devicePixelRatio;c.height=h*devicePixelRatio;
+ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+resize();addEventListener('resize',resize);
+
+function reset(){
+bird={x:w*.22,y:h*.45,vy:0};
+obstacles=[];
+dist=0;alive=true;last=0;
+for(let i=0;i<5;i++)
+obstacles.push({x:w+180+i*230,height:90+Math.random()*110});
+panel.style.display='none';
+cancelAnimationFrame(raf);
+raf=requestAnimationFrame(loop);
+}
+
+function flap(){
+if(alive)bird.vy=-5.4;
+}
+c.addEventListener('pointerdown',flap);
+document.getElementById('start').onclick=reset;
+
+function end(win){
+alive=false;
+panel.style.display='flex';
+panel.querySelector('h1').textContent=win?'🎉 Письмо доставлено!':'💨 Полёт окончен';
+panel.querySelector('p').textContent=win?'Ты доставил письмо!':'Попробуй ещё раз!';
+document.getElementById('start').textContent='Играть снова';
+}
+
+function loop(t){
+let dt=Math.min((t-last)/16.67||1,2);
+last=t;
+ctx.clearRect(0,0,w,h);
+
+let sky=ctx.createLinearGradient(0,0,0,h);
+sky.addColorStop(0,'#83cef3');
+sky.addColorStop(1,'#e1f7ff');
+ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+
+ctx.fillStyle='#fff9';
+for(let i=0;i<5;i++){
+let x=(i*190-dist*.25%(w+200)+w+200)%(w+200)-60;
+ctx.beginPath();
+ctx.ellipse(x,100+i%3*65,38,13,0,0,7);
+ctx.fill();
+}
+
+ctx.fillStyle='#e7b77c';
+ctx.fillRect(0,h-95,w,95);
+
+if(alive){
+bird.vy+=.27*dt;
+bird.y+=bird.vy*dt;
+dist+=2.2*dt;
+obstacles.forEach(o=>o.x-=3.2*dt);
+
+if(obstacles[0].x<-50){
+obstacles.shift();
+obstacles.push({
+x:obstacles[obstacles.length-1].x+230,
+height:85+Math.random()*125
+});
+}
+
+if(bird.y>h-125||bird.y<20)end(false);
+
+for(const o of obstacles){
+if(bird.x+17>o.x&&bird.x-17<o.x+48&&
+(bird.y-15<h-95-o.height||bird.y+15>h-95))
+end(false);
+}
+if(dist>1800)end(true);
+}
+
+obstacles.forEach(o=>{
+ctx.fillStyle='#9a5c43';
+ctx.fillRect(o.x,h-95-o.height,48,o.height);
+});
+
+ctx.font='34px Arial';
+ctx.textAlign='center';
+ctx.fillText('🐦',bird.x,bird.y+12);
+ctx.font='20px Arial';
+ctx.fillText('✉️',bird.x+22,bird.y-18);
+
+hud.textContent='🐦 Птичья почта · '+Math.floor(dist/10)+' м';
+if(alive)raf=requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
